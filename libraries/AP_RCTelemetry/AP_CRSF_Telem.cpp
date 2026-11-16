@@ -387,7 +387,11 @@ uint16_t AP_CRSF_Telem::get_telemetry_rate() const
     // the 1:n ratio is user selected
     // RC rate is measured by get_avg_packet_rate()
     // telemetry rate = air rate - RC rate
-    return crsf->get_link_rate(_crsf_version.protocol) - get_avg_packet_rate();
+    // fork: never wrap around - an unsigned underflow here read as a
+    // huge telemetry rate and selected the high speed schedule
+    const uint16_t link_rate = crsf->get_link_rate(_crsf_version.protocol);
+    const uint16_t rc_rate = get_avg_packet_rate();
+    return link_rate > rc_rate ? link_rate - rc_rate : 0;
 }
 
 void AP_CRSF_Telem::queue_message(MAV_SEVERITY severity, const char *text)
@@ -823,6 +827,14 @@ void AP_CRSF_Telem::process_device_info_frame(ParameterDeviceInfoFrame* info)
         // ELRS does not populate the version field so cook up something sensible
         _crsf_version.major = 1;
         _crsf_version.minor = 0;
+        // fork: ELRS does send its version in the firmware id, encoded
+        // big-endian as 0x00MMmmpp ("4.1.0" -> 00 04 01 00), so the major
+        // is one byte earlier than the TBS one. 4.x renumbered the packet
+        // rate ids, so AP_RCProtocol_CRSF needs it to read the link rate.
+        AP_RCProtocol_CRSF* crsf = AP::crsf();
+        if (crsf != nullptr) {
+            crsf->set_elrs_major_version(info->payload[offset+10]);
+        }
     }
 
     // should we use rf_mode reported by link statistics?

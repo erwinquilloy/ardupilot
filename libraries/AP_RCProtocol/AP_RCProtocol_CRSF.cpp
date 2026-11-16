@@ -150,10 +150,58 @@ const char* AP_RCProtocol_CRSF::get_protocol_string(ProtocolType protocol) const
     }
 }
 
+/*
+  fork: packet rate in Hz for an ELRS LINK_STATISTICS rf_mode id.
+  ELRS 3.x numbers its rates 0-19 in one list. ELRS 4.x renumbered
+  them: 900 MHz 0-11, 2.4 GHz 20-36, dual band 100-101
+  (expresslrs_RFrates_e in ExpressLRS src/include/common.h). Reading a
+  4.x id with the 3.x table gives a rate that is too low, which made
+  the telemetry scheduler think the link was fast and flood it.
+  Ids >= 20 only exist on 4.x. An unknown version below 20 uses the
+  3.x table, which can only under-read a 4.x rate (safe: slow schedule).
+  Returns 0 for an unknown id.
+ */
+uint16_t AP_RCProtocol_CRSF::elrs_rate_hz(uint8_t rf_id, uint8_t major)
+{
+    static const uint16_t v3_rates[] = {
+        4, 25, 50, 100, 100, 150, 200, 250, 333, 500,   // 0-9 LoRa
+        250, 500, 500, 1000, 50,                        // 10-14 DVDA/FLRC
+        200, 500, 1000, 1000, 1000                      // 15-19 LoRa 200 full, FSK
+    };
+    static const uint16_t v4_900_rates[] = {
+        25, 50, 100, 100, 150, 200, 200, 250, 333, 500, // 0-9 LoRa
+        50, 1000                                        // 10 DVDA 50, 11 FSK 1000 full
+    };
+    static const uint16_t v4_2g4_rates[] = {
+        25, 50, 100, 100, 150, 200, 200, 250, 333, 500, // 20-29 LoRa
+        250, 500, 500, 1000,                            // 30-33 FLRC
+        250, 500, 1000                                  // 34-36 FSK
+    };
+    if (major >= 4 || rf_id >= 20) {
+        if (rf_id < ARRAY_SIZE(v4_900_rates)) {
+            return v4_900_rates[rf_id];
+        }
+        if (rf_id >= 20 && rf_id < 20 + ARRAY_SIZE(v4_2g4_rates)) {
+            return v4_2g4_rates[rf_id - 20];
+        }
+        if (rf_id == 100) {
+            return 100;
+        }
+        if (rf_id == 101) {
+            return 150;
+        }
+        return 0;
+    }
+    if (rf_id < ARRAY_SIZE(v3_rates)) {
+        return v3_rates[rf_id];
+    }
+    return 0;
+}
+
 // return the link rate as defined by the LinkStatistics
 uint16_t AP_RCProtocol_CRSF::get_link_rate(ProtocolType protocol) const {
     if (protocol == ProtocolType::PROTOCOL_ELRS) {
-        return RF_MODE_RATES[_link_status.rf_mode + RFMode::CRSF_RF_MAX_MODES];
+        return elrs_rate_hz(_elrs_rf_id, _elrs_major);
     } else if (protocol == ProtocolType::PROTOCOL_TRACER) {
         return 250;
     } else {
@@ -605,6 +653,7 @@ void AP_RCProtocol_CRSF::process_link_stats_frame(const void* data)
     // Define the max number of RFModes based on ELRS modes, which is larger than Crossfire
     const uint8_t max_modes = (RFMode::RF_MODE_MAX_MODES - RFMode::CRSF_RF_MAX_MODES) - 1U; // Subtract 1 due to zero-indexing
     _link_status.rf_mode = MIN(link->rf_mode, max_modes); // Cap to avoid memory spills in the conversion tables
+    _elrs_rf_id = link->rf_mode; // fork: uncapped, see elrs_rate_hz()
 
 #if AP_OSD_LINK_STATS_EXTENSIONS_ENABLED
     // Populate the extra data items

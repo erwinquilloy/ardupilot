@@ -199,6 +199,10 @@ public:
     // return the link rate as defined by the LinkStatistics
     uint16_t get_link_rate(ProtocolType protocol) const;
 
+    // fork: ELRS firmware major version from DEVICE_INFO (0 = unknown).
+    // ELRS 4.x renumbered the packet rate ids in LINK_STATISTICS.
+    void set_elrs_major_version(uint8_t major) { _elrs_major = major; }
+
     // return the protocol string
     const char* get_protocol_string(ProtocolType protocol) const;
 
@@ -244,6 +248,11 @@ private:
     volatile struct LinkStatus _link_status;
 
     static const uint16_t RF_MODE_RATES[RFMode::RF_MODE_MAX_MODES];
+
+    // fork: raw ELRS packet rate id and firmware major version
+    static uint16_t elrs_rate_hz(uint8_t rf_id, uint8_t major);
+    volatile uint8_t _elrs_rf_id;
+    uint8_t _elrs_major;
 
     AP_HAL::UARTDriver *_uart;
 };
