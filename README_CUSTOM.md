@@ -74,6 +74,7 @@ plus a few additions originating in this fork.
 | Gimbal | **Caddx GM gimbal sensitivity is tunable.** New `MNT1_CADDX_SENS` (0-31, default 0) is sent to the gimbal in every mode (FPV, pitch stab and Horizon). Caddx's own VTX sends 10. The default 0 sends exactly what earlier Stratos builds did | [Head tracking controls](#controls) |
 | Gimbal | **Caddx gimbals switch into roll / pitch lock reliably after power-up.** From ArduPlane 4.7.3: for the first 5 s after the first packet the gimbal is told body frame, so it sees a mode change once it has booted (it ignored a lock mode that hadn't changed since power-up). Combined with the Stratos head-tracker centre lock, which still sends FPV mode | [Head tracking](#walksnail-headtracking-via-msp-and-serial-gimbal) |
 | Boards | **`MicoAir743v2`** (full, added to `full-v2.3.0` after release): the MicoAir H743 v2, on upstream ArduPilot's board definition unchanged (serial ports already `SERIALn` = chip UART `n`). Bidirectional DShot on outputs 1–8 | [MicoAir743v2](#micoair743v2) |
+| Boards | **`CUAV-X7`** and **`CUAV-X7-bdshot`** (full, added to `full-v2.3.0` after release): the CUAV X7 family (X7, X7 Pro, X7+, X7+ Pro), on upstream ArduPilot's board definition unchanged, with its Pixhawk port numbering (`SERIAL1` = TELEM1). `-bdshot`: bidirectional DShot on outputs 1–4 | [CUAV X7 / X7+](#cuav-x7--x7) |
 | OSD | **The flaps element reads `FL` instead of a flap icon.** `OSDx_AUTO_FLP` now shows `FL 50%`, `FL100%`, and `FL---%` while disarmed. The icon was blank on DJI O4 goggles (their built-in fonts have no flap symbol) and on Walksnail's default ArduPilot fonts; letters show on every OSD. The value is the larger of the auto flap setting and the flap switch (`RCx_OPTION` 208). The element is now 6 characters wide (was 5): check it doesn't run into the element to its right | [New elements](#new-elements) |
 
 ## What's new in v2.2.1
@@ -85,7 +86,7 @@ plus a few additions originating in this fork.
 | Telemetry | **Read and set parameters from the radio over ELRS and TBS Crossfire.** A radio script, such as OmniDeck's Params page (coming in OmniDeck 0.4), can use ArduPilot's MAVlite parameter messages over CRSF, as it already could over FrSky S.Port / F.Port. 252 bytes of flash. Also proposed upstream as [ArduPilot#35160](https://github.com/ArduPilot/ardupilot/pull/35160) | [Parameters over CRSF](#parameters-over-crsf-mavlite) |
 | Telemetry | **Download and send missions from the radio**, over ELRS, TBS Crossfire and FrSky S.Port / F.Port. OmniDeck 0.4 (coming) shows the mission on its map and its mission editor sends a new one, written item by item, checked by ArduPilot like a Mission Planner upload, and read back. Sending is refused while armed. 872 bytes of flash | [Missions over MAVlite](#missions-over-mavlite) |
 | Boards | **`SIYI-UniFC-6-PICO`** (full): the SIYI UniFC 6 Pico, on upstream ArduPilot's board definition with the Stratos serial numbering (`SERIALn` = chip UART `n`). Bidirectional DShot on outputs 1–8 | [SIYI UniFC 6 Pico](#siyi-unifc-6-pico) |
-| Boards | **`AET-H743-Buzz-bdshot`** (full): the `AET-H743-Basic-Buzz` with bidirectional DShot on outputs 3–10, for ESC RPM telemetry and the RPM notch filter | [Release fleets](#full-track--13-boards-f7--h7-2-mb) |
+| Boards | **`AET-H743-Buzz-bdshot`** (full): the `AET-H743-Basic-Buzz` with bidirectional DShot on outputs 3–10, for ESC RPM telemetry and the RPM notch filter | [Release fleets](#full-track--15-boards-f7--h7-2-mb) |
 
 ## What's new in v2.2
 
@@ -2468,7 +2469,7 @@ bar, the flight mode, a failsafe flash.
 | `MatekF405-TE-bdshot` | LED pad, output 12 (default `SERVO12_FUNCTION 120`, `NTF_LED_TYPES 257`) |
 | Full boards with a WS2812 pad (Matek F765/H743, TBS Lucid OEM/Wing AIO, AET H743) | output 13 |
 | MicoAir743v2 | LED pad, output 11; outputs 7 and 8 then work only as LED outputs |
-| KakuteH7-Wing, MatekH7A3-Wing, XFLY-H743 (no LED pad) | any output with DMA, set `SERVOn_FUNCTION 120`; the other output on the same timer stops working as a servo |
+| KakuteH7-Wing, MatekH7A3-Wing, XFLY-H743, CUAV-X7 (no LED pad) | any output with DMA, set `SERVOn_FUNCTION 120`; the other output on the same timer stops working as a servo |
 
 **Setup:** the quickest way is the
 [LED Segment Editor](https://erwinquilloy.github.io/ardupilot-tools/led-editor.html) on ArduPilot Tools. Set up the
@@ -2676,6 +2677,10 @@ the rest stay aligned: `SERIAL2`/`SERIAL5` on `omnibusf4pro`, `SERIAL4` on
 `KakuteH7-Wing` (no UART4), `SERIAL5` on `MatekH743-bdshot` and
 `TBS_LUCID_H7_WING_AIO` and `SIYI-UniFC-6-PICO`, and `SERIAL4`/`SERIAL6` on `XFLY-H743-bdshot`. Upstream's `KakuteF4-Wing`
 (and so `KakuteF4-Wing-Buzz`) already had an empty `SERIAL4`.
+The exception is `CUAV-X7(-bdshot)` (added to `full-v2.3.0` after release):
+a Pixhawk-style flight controller whose ports are labelled TELEM1, TELEM2,
+GPS1 and GPS2 rather than by UART, so it keeps upstream's numbering
+(`SERIAL1` = TELEM1 and so on).
 
 The v0.3-beta boards changed `SERIAL_ORDER` only, so their default protocols
 fall on the stock per-index defaults (S1/S2 MAVLink, S3/S4 GPS); set
@@ -3614,14 +3619,16 @@ full build has no suffix.
 Since v1.1 the two tracks don't overlap — a given board appears on exactly one
 of them, so there is no choice to get wrong.
 
-### Full track — 13 boards (F7 / H7, 2 MB)
+### Full track — 15 boards (F7 / H7, 2 MB)
 
-Measured at **v2.2.1** and on the **v2.3.0** fleet compile (`19211d8`, the release build). `MicoAir743v2` was added after release, built and measured at `f919374` (the release tag; same firmware code as `19211d8`, only README changes in between):
+Measured at **v2.2.1** and on the **v2.3.0** fleet compile (`19211d8`, the release build). `MicoAir743v2` was added after release, built and measured at `f919374` (the release tag; same firmware code as `19211d8`, only README changes in between), and `CUAV-X7` / `CUAV-X7-bdshot` at `b252467` (also README changes only since `19211d8`):
 
 | Board | MCU / Flash | Free at v2.2.1 | Free at v2.3.0 | Change | Status |
 |---|---|---:|---:|---:|---|
 | MatekF765-Wing | F7 / 2 MB | 546.6 KB | **545.7 KB** | −0.9 KB | Ships — Matek F765-WING (most flash headroom in the fleet) |
 | MatekH7A3-Wing | H7 / 2 MB | 485.8 KB | **484.9 KB** | −1.0 KB | Ships — Matek H7A3-WING (bidirectional DShot); most room of any H7 |
+| CUAV-X7 | H7 / 2 MB | — | **391.5 KB** | new | Ships from v2.3.0 (added after release) — CUAV X7 / X7 Pro / X7+ / X7+ Pro |
+| CUAV-X7-bdshot | H7 / 2 MB | — | **387.4 KB** | new | Ships from v2.3.0 (added after release) — the same, bidirectional DShot on outputs 1–4 |
 | MicoAir743v2 | H7 / 2 MB | — | **237.5 KB** | new | Ships from v2.3.0 (added after release) — MicoAir H743 v2 (bidirectional DShot on 1–8, built-in Bluetooth) |
 | SIYI-UniFC-6-PICO | H7 / 2 MB | 149.3 KB | **148.1 KB** | −1.2 KB | Ships from v2.2.1 — SIYI UniFC 6 Pico (bidirectional DShot, Ethernet, dual CAN) |
 | AET-H743-Basic-Buzz | H7 / 2 MB | 142.4 KB | **141.3 KB** | −1.0 KB | Ships — AET-H743-Basic + tone buzzer on S12 (see below) |
@@ -3774,6 +3781,29 @@ feature add will push against.
 > compass, analog OSD (AT7456E), microSD. Coming from INAV or Betaflight,
 > flash `arduplane_with_bl.hex` over DFU first. Not flown on Stratos yet.
 > See [the board README](libraries/AP_HAL_ChibiOS/hwdef/MicoAir743v2/README.md).
+
+#### CUAV X7 / X7+
+
+> **`CUAV-X7`** and **`CUAV-X7-bdshot`** (STM32H743, 2 MB, board ID 1010)
+> were added to the `full-v2.3.0` release after it shipped. One firmware
+> covers the CUAV X7 family (X7, X7 Pro, X7+, X7+ Pro): it uses upstream's
+> board definition unchanged, which finds whichever IMUs the board carries
+> (ADIS16470 or ICM-20689, ICM-42688, BMI088, ICM-20649). Two MS5611 baros,
+> RM3100 compass, IMU heater (45 °C), safety switch, FRAM parameter storage,
+> microSD, CAN; the battery monitor defaults to CUAV's CAN power module
+> (`BATT_MONITOR 8`).
+>
+> Serial ports keep upstream's **Pixhawk numbering**, which matches the
+> labels on the case, not the Stratos `SERIALn` = UART `n` rule: `SERIAL1`
+> TELEM1, `SERIAL2` TELEM2 (both with flow control), `SERIAL3` GPS1,
+> `SERIAL4` GPS2, `SERIAL5` the DSM/SBUS port's UART, `SERIAL6` debug,
+> `SERIAL7` the second USB interface. 14 outputs: DShot on 1–12 (13–14 are
+> PWM only); `CUAV-X7-bdshot` has bidirectional DShot on outputs 1–4 for ESC
+> RPM telemetry and the RPM notch filter. No LED strip pad: see
+> [Addressable LED strip segments](#addressable-led-strip-segments-v22) for using an output.
+>
+> On an X7 that already runs ArduPilot, load the `.apj` with Mission
+> Planner's "Load custom firmware". Not flown on Stratos yet.
 
 ### Light track — 16 boards (all 1 MB F4)
 
