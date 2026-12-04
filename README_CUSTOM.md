@@ -61,6 +61,15 @@ plus a few additions originating in this fork.
 
 ---
 
+## What's new in v2.3.1
+
+*Source only, no release builds yet: the current releases are still `full-v2.3.0` and `light-v2.3.0`. Everything below is on both tracks.*
+
+| Area | Change | Details |
+|---|---|---|
+| Telemetry | **MAVlite messages are checked against their length.** A message that claims more fields than it carries (e.g. a `COMMAND_LONG` with too few parameters) is now ignored; before, the missing values came from leftover memory, which could change the flight mode. Applies to CRSF and FrSky S.Port / F.Port. OmniDeck, the Param Editor and Yaapu always send complete messages, so nothing changes for them | [Parameters over CRSF](#parameters-over-crsf-mavlite) |
+| Telemetry | **CRSF parameter and mission requests run on the IO thread**, as FrSky's always have, instead of on the RC input thread (1 KB of stack on F4 boards). Parameter and mission speed is unchanged. Hardware-tested on a SpeedyBee F405 Wing with ELRS and OmniDeck | [Parameters over CRSF](#parameters-over-crsf-mavlite) |
+
 ## What's new in v2.3.0
 
 *Everything below is on both tracks unless the row says otherwise.*
@@ -265,7 +274,7 @@ list is in [ArduPlane's release notes](https://github.com/ArduPilot/ardupilot/bl
 
 An outline of everything this fork adds and where it is documented. Each line links to its section.
 
-- **Getting started** — [What's new in v2.3.0](#whats-new-in-v230), [What's new in v2.2.1](#whats-new-in-v221), [What's new in v2.2](#whats-new-in-v22), [Upgrading to Stratos v2.x](#upgrading-to-stratos-v2x), [Why flash this instead of stock ArduPlane 4.7.3?](#why-flash-this-instead-of-stock-arduplane-473), [Building](#building), [Which file in the zip do I flash?](#which-file-in-the-zip-do-i-flash), [Release fleets (full-v2.3.0 / light-v2.3.0)](#release-fleets-full-v230--light-v230), [Tone-buzzer board variant (SpeedyBeeF405WING-Buzz)](#tone-buzzer-board-variant-speedybeef405wing-buzz)
+- **Getting started** — [What's new in v2.3.1](#whats-new-in-v231), [What's new in v2.3.0](#whats-new-in-v230), [What's new in v2.2.1](#whats-new-in-v221), [What's new in v2.2](#whats-new-in-v22), [Upgrading to Stratos v2.x](#upgrading-to-stratos-v2x), [Why flash this instead of stock ArduPlane 4.7.3?](#why-flash-this-instead-of-stock-arduplane-473), [Building](#building), [Which file in the zip do I flash?](#which-file-in-the-zip-do-i-flash), [Release fleets (full-v2.3.0 / light-v2.3.0)](#release-fleets-full-v230--light-v230), [Tone-buzzer board variant (SpeedyBeeF405WING-Buzz)](#tone-buzzer-board-variant-speedybeef405wing-buzz)
 - **[What this fork adds](#what-this-fork-adds)**
   - [Flight modes](#flight-modes)
     - [Course Hold (mode 26)](#course-hold-mode-26)
@@ -4366,7 +4375,8 @@ Params page uses it (OmniDeck 0.4.1 or later), and so does the
 | **Radio → aircraft** | ArduPilot custom frame `0x80` (or `0x7F`) with the extended header, so ELRS routes it to the flight controller: `0xC8`, origin, sub type `0xF4`, len, msgid, payload |
 | **Aircraft → radio** | `0xF4`, len, msgid, payload (`PARAM_VALUE`, `COMMAND_ACK`), sent in the CRSF parameter slot. One message at a time: the radio waits for each reply |
 | **Telemetry** | Keeps flowing while parameters are read: a reply does not start the 5 s CRSF parameter mode |
-| **Ignored** | Frames for another device, another sub type, or a length above 31 |
+| **Ignored** | Frames for another device, another sub type, or a length above 31; a message shorter than the fields it is read for (v2.3.1) |
+| **Runs on** | The IO thread (v2.3.1; before, the RC input thread), as FrSky passthrough does |
 | **Not over** | mLRS (its TX module does not pass these frames on) and ELRS MAVLink mode. On mLRS, OmniDeck uses the module's MAVLink bridge instead (`Tx Ser Port` = cbridge) and talks standard MAVLink, so it needs no firmware support there |
 | **Size** | 252 bytes of flash on a 1 MB F4 |
 
