@@ -8029,6 +8029,7 @@ class AutoTestPlane(vehicle_test_suite.TestSuite):
             self.FRSkyPassThroughStatustext,
             self.FRSkyPassThroughSensorIDs,
             self.FRSkyMAVlite,
+            self.CRSFMAVlite,
             self.FRSkyD,
             self.LTM,
             self.DEVO,
