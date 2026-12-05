@@ -4,6 +4,9 @@
 #include <AP_Vehicle/AP_Vehicle.h>
 #include <GCS_MAVLink/GCS.h>
 #include <AP_Mission/AP_Mission.h>
+#include <AP_InertialSensor/AP_InertialSensor.h>
+#include <AP_Compass/AP_Compass.h>
+#include <AP_AHRS/AP_AHRS.h>
 
 extern const AP_HAL::HAL& hal;
 
@@ -43,8 +46,111 @@ void AP_Frsky_MAVliteMsgHandler::handle_command_long(const AP_Frsky_MAVlite_Mess
     mav_command_long.param6 = params[5];
     mav_command_long.param7 = params[6];
 
+    // fork: calibrations that drive the IMU / compass run on the main thread; the ack follows
+    // from send_pending_ack() once run_pending() is done with it
+    if (runs_on_main_thread(mav_command_long)) {
+        if (hal.util->get_soft_armed()) {
+            send_command_ack(MAV_RESULT_DENIED, mav_command_long.command);
+            return;
+        }
+        WITH_SEMAPHORE(_pending_sem);
+        if (_pending.queued || _pending.done) {
+            send_command_ack(MAV_RESULT_TEMPORARILY_REJECTED, mav_command_long.command);
+            return;
+        }
+        _pending.cmd = mav_command_long;
+        _pending.owner = this;
+        _pending.queued = true;
+        return;
+    }
+
     const MAV_RESULT mav_result = handle_command(mav_command_long);
     send_command_ack(mav_result, mav_command_long.command);
+}
+
+/*
+  fork (OmniDeck TOOLS page): calibrations over MAVlite, the same ones a GCS starts with
+  MAV_CMD_PREFLIGHT_CALIBRATION (param1 = 1 gyro, param5 = 2 level / board trim, param5 = 4 simple
+  accel) and MAV_CMD_FIXED_MAG_CAL_YAW (param1 yaw deg, param2 compass mask, param3/4 lat/lon,
+  0 = the vehicle's position). MAVlite is handled on the IO thread, and these calibrations read the
+  IMU / compass themselves (they call update() in a loop), so they run from the main loop like a
+  GCS command. One at a time; refused while armed.
+ */
+AP_Frsky_MAVliteMsgHandler::PendingCmd AP_Frsky_MAVliteMsgHandler::_pending;
+HAL_Semaphore AP_Frsky_MAVliteMsgHandler::_pending_sem;
+
+bool AP_Frsky_MAVliteMsgHandler::runs_on_main_thread(const mavlink_command_long_t &cmd)
+{
+    if (cmd.command == MAV_CMD_PREFLIGHT_CALIBRATION) {
+        return is_equal(cmd.param1, 1.0f) || is_equal(cmd.param5, 2.0f) || is_equal(cmd.param5, 4.0f);
+    }
+    return cmd.command == MAV_CMD_FIXED_MAG_CAL_YAW;
+}
+
+MAV_RESULT AP_Frsky_MAVliteMsgHandler::run_on_main_thread(const mavlink_command_long_t &cmd)
+{
+    if (hal.util->get_soft_armed()) {
+        return MAV_RESULT_DENIED;
+    }
+    EXPECT_DELAY_MS(30000);
+    switch (cmd.command) {
+    case MAV_CMD_PREFLIGHT_CALIBRATION:
+#if AP_INERTIALSENSOR_ENABLED
+        if (is_equal(cmd.param1, 1.0f)) {
+            return AP::ins().calibrate_gyros() ? MAV_RESULT_ACCEPTED : MAV_RESULT_FAILED;
+        }
+#if AP_AHRS_ENABLED
+        if (is_equal(cmd.param5, 2.0f)) {
+            return AP::ins().calibrate_trim();
+        }
+#endif
+        if (is_equal(cmd.param5, 4.0f)) {
+            return AP::ins().simple_accel_cal();
+        }
+#endif
+        break;
+#if AP_COMPASS_CALIBRATION_FIXED_YAW_ENABLED
+    case MAV_CMD_FIXED_MAG_CAL_YAW:
+        return AP::compass().mag_cal_fixed_yaw(cmd.param1, uint8_t(cmd.param2), cmd.param3, cmd.param4) ?
+            MAV_RESULT_ACCEPTED : MAV_RESULT_FAILED;
+#endif
+    default:
+        break;
+    }
+    return MAV_RESULT_UNSUPPORTED;
+}
+
+void AP_Frsky_MAVliteMsgHandler::run_pending()
+{
+    mavlink_command_long_t cmd;
+    {
+        WITH_SEMAPHORE(_pending_sem);
+        if (!_pending.queued) {
+            return;
+        }
+        cmd = _pending.cmd;
+    }
+    const MAV_RESULT res = run_on_main_thread(cmd);
+    WITH_SEMAPHORE(_pending_sem);
+    _pending.result = res;
+    _pending.queued = false;
+    _pending.done = true;
+}
+
+void AP_Frsky_MAVliteMsgHandler::send_pending_ack()
+{
+    MAV_RESULT res;
+    uint16_t command;
+    {
+        WITH_SEMAPHORE(_pending_sem);
+        if (!_pending.done || _pending.owner != this) {
+            return;
+        }
+        res = _pending.result;
+        command = _pending.cmd.command;
+        _pending.done = false;
+    }
+    send_command_ack(res, command);
 }
 
 MAV_RESULT AP_Frsky_MAVliteMsgHandler::handle_command(const mavlink_command_long_t &mav_command_long)

@@ -921,6 +921,7 @@ void AP_CRSF_Telem::process_mavlite_frame(const uint8_t* data, uint8_t length)
 // IO thread: one request per call, as FrSky S.Port's process_rx_queue()
 void AP_CRSF_Telem::process_mavlite_rx_queue()
 {
+    _mavlite_handler.send_pending_ack();   // fork: a calibration done on the main thread (OmniDeck TOOLS)
     AP_Frsky_MAVlite_Message msg;
     if (_mavlite_rx_queue.pop(msg)) {
         _mavlite_handler.process_message(msg);

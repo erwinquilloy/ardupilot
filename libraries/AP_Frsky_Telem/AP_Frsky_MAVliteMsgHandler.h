@@ -16,7 +16,24 @@ public:
 
     void process_message(const AP_Frsky_MAVlite_Message &rxmsg);
 
+    // fork (OmniDeck TOOLS page): gyro / level / simple accel / fixed-yaw compass calibrations asked
+    // over MAVlite are queued by the IO thread and run on the main thread, as a GCS's are
+    static void run_pending();        // main thread (AP_Vehicle scheduler)
+    void send_pending_ack();          // IO thread, the one that owns this handler's tx queue
+
 private:
+    struct PendingCmd {
+        mavlink_command_long_t cmd;
+        AP_Frsky_MAVliteMsgHandler *owner;
+        MAV_RESULT result;
+        bool queued;
+        bool done;
+    };
+    static PendingCmd _pending;
+    static HAL_Semaphore _pending_sem;
+    static bool runs_on_main_thread(const mavlink_command_long_t &cmd);
+    static MAV_RESULT run_on_main_thread(const mavlink_command_long_t &cmd);
+
     // mavlite messages tx/rx methods
     bool send_message(AP_Frsky_MAVlite_Message &txmsg);
 

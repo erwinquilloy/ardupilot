@@ -549,6 +549,11 @@ protected:
     void accel_cal_update();
 #endif
 
+#if HAL_WITH_FRSKY_TELEM_BIDIRECTIONAL
+    // fork: calibrations asked over MAVlite (OmniDeck TOOLS page), run on the main thread
+    void mavlite_tools_update();
+#endif
+
     // call the arming library's update function
     void update_arming();
 

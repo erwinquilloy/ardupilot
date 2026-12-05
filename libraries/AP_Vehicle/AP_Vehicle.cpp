@@ -9,6 +9,7 @@
 #include <AP_Common/AP_FWVersion.h>
 #include <AP_Arming/AP_Arming.h>
 #include <AP_Frsky_Telem/AP_Frsky_Parameters.h>
+#include <AP_Frsky_Telem/AP_Frsky_MAVliteMsgHandler.h>
 #include <AP_Logger/AP_Logger.h>
 #include <AP_Mission/AP_Mission.h>
 #include <AP_OSD/AP_OSD.h>
@@ -680,6 +681,9 @@ const AP_Scheduler::Task AP_Vehicle::scheduler_tasks[] = {
 #if HAL_INS_ACCELCAL_ENABLED
     SCHED_TASK(accel_cal_update,                                                      10, 100, 245),
 #endif
+#if HAL_WITH_FRSKY_TELEM_BIDIRECTIONAL
+    SCHED_TASK(mavlite_tools_update,                                                  10,  50, 245),
+#endif
 #if AP_FENCE_ENABLED
     SCHED_TASK_CLASS(AC_Fence,     &vehicle.fence,          update,                   10, 100, 248),
 #endif
@@ -1038,6 +1042,16 @@ void AP_Vehicle::get_osd_attitude_rad(float &roll, float &pitch, float &yaw)
 #ifndef HAL_CAL_ALWAYS_REBOOT
 // allow for forced reboot after accelcal
 #define HAL_CAL_ALWAYS_REBOOT 0
+#endif
+
+#if HAL_WITH_FRSKY_TELEM_BIDIRECTIONAL
+/*
+  fork: a calibration asked over MAVlite (OmniDeck TOOLS page) runs here, on the main thread
+ */
+void AP_Vehicle::mavlite_tools_update()
+{
+    AP_Frsky_MAVliteMsgHandler::run_pending();
+}
 #endif
 
 /*

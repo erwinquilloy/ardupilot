@@ -902,6 +902,7 @@ void AP_Frsky_SPort_Passthrough::queue_rx_packet(const AP_Frsky_SPort::sport_pac
  */
 void AP_Frsky_SPort_Passthrough::process_rx_queue()
 {
+    mavlite.send_pending_ack();   // fork: a calibration done on the main thread (OmniDeck TOOLS)
     AP_Frsky_SPort::sport_packet_t packet;
     uint8_t loop_count = 0; // prevent looping forever
     while (_SPort_bidir.rx_packet_queue.pop(packet) && loop_count++ < MAVLITE_MSG_SPORT_PACKETS_COUNT(MAVLITE_MAX_PAYLOAD_LEN)) {
