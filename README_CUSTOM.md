@@ -69,6 +69,7 @@ plus a few additions originating in this fork.
 |---|---|---|
 | Telemetry | **MAVlite messages are checked against their length.** A message that claims more fields than it carries (e.g. a `COMMAND_LONG` with too few parameters) is now ignored; before, the missing values came from leftover memory, which could change the flight mode. Applies to CRSF and FrSky S.Port / F.Port. OmniDeck, the Param Editor and Yaapu always send complete messages, so nothing changes for them | [Parameters over CRSF](#parameters-over-crsf-mavlite) |
 | Telemetry | **CRSF parameter and mission requests run on the IO thread**, as FrSky's always have, instead of on the RC input thread (1 KB of stack on F4 boards). Parameter and mission speed is unchanged. Hardware-tested on a SpeedyBee F405 Wing with ELRS and OmniDeck | [Parameters over CRSF](#parameters-over-crsf-mavlite) |
+| Telemetry | **ELRS 4.x packet rates are read correctly.** ELRS 4 renumbered its packet-rate ids; ArduPilot (stock too) still read them with the 3.x table, so a 4.x link looked slower than it is (every 2.4 GHz rate as 50 Hz, 900 MHz rates one step low). The CRSF telemetry rate then wrapped below zero and picked the fast schedule, which can overflow a low ELRS rate: telemetry lags or drops, e.g. 900 MHz 50 Hz 1:4. Both numberings are known now, the version comes from the receiver's device info, and the rate can no longer wrap. ELRS 3.x is unchanged. Not hardware-tested yet | [CRSF](#crsf) |
 | Telemetry | **Calibrations from the radio (MAVlite).** Besides reboot and baro/airspeed zero, a radio script can now start a gyro calibration, *calibrate level* (board trim), a *simple accel* calibration and a *large-vehicle compass* calibration (nose north, needs a position), the same `MAV_CMD_PREFLIGHT_CALIBRATION` / `MAV_CMD_FIXED_MAG_CAL_YAW` a GCS sends. They run on the main loop like a GCS's, are refused while armed, and answer with a `COMMAND_ACK` when done. Used by OmniDeck's TOOLS page over CRSF and FrSky S.Port / F.Port. Not hardware-tested yet | [Parameters over CRSF](#parameters-over-crsf-mavlite) |
 
 ## What's new in v2.3.0
@@ -4361,6 +4362,7 @@ reads its 16-bit cm distance format.
 - Relative altitude (above home) sent in addition to AMSL
 - CRSF system-info messages suppressed by default (cuts noise)
 - Parameters read and set from the radio (v2.2.1), see below
+- ELRS 4.x packet rates read correctly (v2.3.1): ELRS 4 renumbered its rate ids, and ArduPilot read them with the 3.x table, so the link looked slower than it is and a low rate could pick the fast telemetry schedule (lag, dropped frames). Both numberings are known now, the version comes from the receiver's device info, and the telemetry rate can no longer wrap below zero
 
 ### Parameters over CRSF (MAVlite)
 
