@@ -24,7 +24,7 @@
 > [Building](#building)).
 > **⬇ Download:** grab the newest build for your board from the
 > [**Releases** page](https://github.com/erwinquilloy/ardupilot/releases)
-> (every version, newest first — the current releases are `full-v2.3.0` and `light-v2.3.0`).
+> (every version, newest first — the current releases are `full-v2.3.1` and `light-v2.3.1`).
 
 A curated fork of ArduPlane, rebased onto upstream **ArduPlane 4.7.3**
 (tag `Plane-4.7.3`, commit `d9c5097c3d`). This branch carries a set of
@@ -63,14 +63,14 @@ plus a few additions originating in this fork.
 
 ## What's new in v2.3.1
 
-*Source only, no release builds yet: the current releases are still `full-v2.3.0` and `light-v2.3.0`. Everything below is on both tracks.*
+*Everything below is on both tracks. No parameter or default changes: see [Updating to v2.3.1](#updating-to-v231).*
 
 | Area | Change | Details |
 |---|---|---|
 | Telemetry | **MAVlite messages are checked against their length.** A message that claims more fields than it carries (e.g. a `COMMAND_LONG` with too few parameters) is now ignored; before, the missing values came from leftover memory, which could change the flight mode. Applies to CRSF and FrSky S.Port / F.Port. OmniDeck, the Param Editor and Yaapu always send complete messages, so nothing changes for them | [Parameters over CRSF](#parameters-over-crsf-mavlite) |
 | Telemetry | **CRSF parameter and mission requests run on the IO thread**, as FrSky's always have, instead of on the RC input thread (1 KB of stack on F4 boards). Parameter and mission speed is unchanged. Hardware-tested on a SpeedyBee F405 Wing with ELRS and OmniDeck | [Parameters over CRSF](#parameters-over-crsf-mavlite) |
-| Telemetry | **ELRS 4.x packet rates are read correctly.** ELRS 4 renumbered its packet-rate ids; ArduPilot (stock too) still read them with the 3.x table, so a 4.x link looked slower than it is (every 2.4 GHz rate as 50 Hz, 900 MHz rates one step low). The CRSF telemetry rate then wrapped below zero and picked the fast schedule, which can overflow a low ELRS rate: telemetry lags or drops, e.g. 900 MHz 50 Hz 1:4. Both numberings are known now, the version comes from the receiver's device info, and the rate can no longer wrap. ELRS 3.x is unchanged. Not hardware-tested yet | [CRSF](#crsf) |
-| Telemetry | **Calibrations from the radio (MAVlite).** Besides reboot and baro/airspeed zero, a radio script can now start a gyro calibration, *calibrate level* (board trim), a *simple accel* calibration and a *large-vehicle compass* calibration (nose north, needs a position), the same `MAV_CMD_PREFLIGHT_CALIBRATION` / `MAV_CMD_FIXED_MAG_CAL_YAW` a GCS sends. They run on the main loop like a GCS's, are refused while armed, and answer with a `COMMAND_ACK` when done. Used by OmniDeck's TOOLS page over CRSF and FrSky S.Port / F.Port. Not hardware-tested yet | [Parameters over CRSF](#parameters-over-crsf-mavlite) |
+| Telemetry | **ELRS 4.x packet rates are read correctly.** ELRS 4 renumbered its packet-rate ids; ArduPilot (stock too) still read them with the 3.x table, so a 4.x link looked slower than it is (every 2.4 GHz rate as 50 Hz, 900 MHz rates one step low). The CRSF telemetry rate then wrapped below zero and picked the fast schedule, which can overflow a low ELRS rate: telemetry lags or drops, e.g. 900 MHz 50 Hz 1:4. Both numberings are known now, the version comes from the receiver's device info, and the rate can no longer wrap. ELRS 3.x is unchanged. Hardware-tested with ELRS 4.x at 915 MHz 50 Hz | [CRSF](#crsf) |
+| Telemetry | **Calibrations from the radio (MAVlite).** Besides reboot and baro/airspeed zero, a radio script can now start a gyro calibration, *calibrate level* (board trim), a *simple accel* calibration and a *large-vehicle compass* calibration (nose north, needs a position), the same `MAV_CMD_PREFLIGHT_CALIBRATION` / `MAV_CMD_FIXED_MAG_CAL_YAW` a GCS sends. They run on the main loop like a GCS's, are refused while armed, and answer with a `COMMAND_ACK` when done. Used by OmniDeck's TOOLS page over CRSF and FrSky S.Port / F.Port. Hardware-tested with OmniDeck 1.0.1 | [Parameters over CRSF](#parameters-over-crsf-mavlite) |
 
 ## What's new in v2.3.0
 
@@ -120,6 +120,7 @@ Then flash the `.apj` from Mission Planner or QGC
 
 | Coming from | Parameters | After flashing |
 |---|---|---|
+| **Stratos v2.3.0** | Carry over. **Don't reset** | Nothing to change: see [Updating to v2.3.1](#updating-to-v231) |
 | **Stratos v2.2.1, v2.2, v2.1 or Custom v2.0** | Carry over. **Don't reset** | For v2.3.0 read [Updating to v2.3.0](#updating-to-v230): one QuadPlane default, the Caddx Horizon switch and one OSD width change. On `SIYI-UniFC-6-PICO` see [its serial ports](#siyi-unifc-6-pico) if you ran stock ArduPilot on it |
 | **Stock ArduPlane 4.7.x** | Carry over. **Don't reset** | Check the [serial ports](#serial-port-numbering-matched-to-chip-uart-numbers) and the [default changes](#behaviour-changes-vs-upstream--migration-notes). Mode 26 is Course Hold on Stratos, not AUTOLAND |
 | **Custom v1.1 or older on ArduPlane 4.6.3** (the banner reads `ArduCustom v1.1`) | Converted on first boot. **Don't reset** | Follow [Upgrading from v1.1](#upgrading-from-v11-arduplane-463-base) |
@@ -132,6 +133,12 @@ Then flash the `.apj` from Mission Planner or QGC
 and `KakuteH7-Wing`. On these, `SERIALn` matches the `TXn/RXn` pad on Stratos,
 so saved `SERIALn_*` values can point at a different UART than on stock
 ArduPlane. Check GPS, telemetry and RC first if something stops working.
+
+### Updating to v2.3.1
+
+From v2.3.0, parameters carry over and nothing changes meaning: v2.3.1 adds no
+parameters and changes no defaults. From an older version, also read
+[Updating to v2.3.0](#updating-to-v230).
 
 ### Updating to v2.3.0
 
@@ -276,7 +283,7 @@ list is in [ArduPlane's release notes](https://github.com/ArduPilot/ardupilot/bl
 
 An outline of everything this fork adds and where it is documented. Each line links to its section.
 
-- **Getting started** — [What's new in v2.3.1](#whats-new-in-v231), [What's new in v2.3.0](#whats-new-in-v230), [What's new in v2.2.1](#whats-new-in-v221), [What's new in v2.2](#whats-new-in-v22), [Upgrading to Stratos v2.x](#upgrading-to-stratos-v2x), [Why flash this instead of stock ArduPlane 4.7.3?](#why-flash-this-instead-of-stock-arduplane-473), [Building](#building), [Which file in the zip do I flash?](#which-file-in-the-zip-do-i-flash), [Release fleets (full-v2.3.0 / light-v2.3.0)](#release-fleets-full-v230--light-v230), [Tone-buzzer board variant (SpeedyBeeF405WING-Buzz)](#tone-buzzer-board-variant-speedybeef405wing-buzz)
+- **Getting started** — [What's new in v2.3.1](#whats-new-in-v231), [What's new in v2.3.0](#whats-new-in-v230), [What's new in v2.2.1](#whats-new-in-v221), [What's new in v2.2](#whats-new-in-v22), [Upgrading to Stratos v2.x](#upgrading-to-stratos-v2x), [Why flash this instead of stock ArduPlane 4.7.3?](#why-flash-this-instead-of-stock-arduplane-473), [Building](#building), [Which file in the zip do I flash?](#which-file-in-the-zip-do-i-flash), [Release fleets (full-v2.3.1 / light-v2.3.1)](#release-fleets-full-v231--light-v231), [Tone-buzzer board variant (SpeedyBeeF405WING-Buzz)](#tone-buzzer-board-variant-speedybeef405wing-buzz)
 - **[What this fork adds](#what-this-fork-adds)**
   - [Flight modes](#flight-modes)
     - [Course Hold (mode 26)](#course-hold-mode-26)
@@ -576,7 +583,7 @@ Identical to upstream. From a configured WSL / Linux toolchain:
 ```
 
 The branch builds clean for every board in the
-[release fleets](#release-fleets-full-v230--light-v230); SITL builds and runs cleanly.
+[release fleets](#release-fleets-full-v231--light-v231); SITL builds and runs cleanly.
 
 ### Full or light is picked by the board's flash size
 
@@ -607,12 +614,12 @@ ArduPlane V<x.y.z> Stratos <FORK_VERSION>[ Light] (<git-hash>)
 For example:
 
 ```
-ArduPlane V4.7.3 Stratos v2.3.0 (1a2b3c4)        # 2 MB board (full track)
-ArduPlane V4.7.3 Stratos v2.3.0 Light (1a2b3c4)  # 1 MB board (light track)
+ArduPlane V4.7.3 Stratos v2.3.1 (1a2b3c4)        # 2 MB board (full track)
+ArduPlane V4.7.3 Stratos v2.3.1 Light (1a2b3c4)  # 1 MB board (light track)
 ```
 
 The hash is the commit the release was built from; the release notes
-print it, and the release tags (`full-v2.3.0` / `light-v2.3.0`) point at it.
+print it, and the release tags (`full-v2.3.1` / `light-v2.3.1`) point at it.
 
 The upstream `ArduPlane V4.7.3` prefix is kept so GCS tools that parse
 the upstream version string (MissionPlanner, MAVProxy, autotest
@@ -3618,13 +3625,13 @@ can actually flash.
 > first try. Boards that shipped with Betaflight, or that have been
 > flashed across firmware families, are the usual candidates.
 
-## Release fleets (`full-v2.3.0` / `light-v2.3.0`)
+## Release fleets (`full-v2.3.1` / `light-v2.3.1`)
 
 Every release ships two per-board tracks built from **the same commit**:
-`full-v2.3.0` for F7 / H7 / 2 MB boards and `light-v2.3.0` for 1 MB F4 boards.
+`full-v2.3.1` for F7 / H7 / 2 MB boards and `light-v2.3.1` for 1 MB F4 boards.
 Both carry the **identical fork feature set**; they differ only in which
 hardware backends are compiled in. A board's version string tells you which you
-flashed: the light build appends ` Light` (`... Stratos v2.3.0 Light (…)`), the
+flashed: the light build appends ` Light` (`... Stratos v2.3.1 Light (…)`), the
 full build has no suffix.
 
 Since v1.1 the two tracks don't overlap — a given board appears on exactly one
@@ -3632,27 +3639,29 @@ of them, so there is no choice to get wrong.
 
 ### Full track — 15 boards (F7 / H7, 2 MB)
 
-Measured at **v2.2.1** and on the **v2.3.0** fleet compile (`19211d8`, the release build). `MicoAir743v2` was added after release, built and measured at `f919374` (the release tag; same firmware code as `19211d8`, only README changes in between), and `CUAV-X7` / `CUAV-X7-bdshot` at `b252467` (also README changes only since `19211d8`):
+Measured on the **v2.3.0** builds (`19211d8`; `MicoAir743v2` at `f919374` and `CUAV-X7` / `CUAV-X7-bdshot` at `b252467`, the same firmware code) and on the **v2.3.1** fleet compile (`9723f65`, the release build):
 
-| Board | MCU / Flash | Free at v2.2.1 | Free at v2.3.0 | Change | Status |
+| Board | MCU / Flash | Free at v2.3.0 | Free at v2.3.1 | Change | Status |
 |---|---|---:|---:|---:|---|
-| MatekF765-Wing | F7 / 2 MB | 546.6 KB | **545.7 KB** | −0.9 KB | Ships — Matek F765-WING (most flash headroom in the fleet) |
-| MatekH7A3-Wing | H7 / 2 MB | 485.8 KB | **484.9 KB** | −1.0 KB | Ships — Matek H7A3-WING (bidirectional DShot); most room of any H7 |
-| CUAV-X7 | H7 / 2 MB | — | **391.5 KB** | new | Ships from v2.3.0 (added after release) — CUAV X7 / X7 Pro / X7+ / X7+ Pro |
-| CUAV-X7-bdshot | H7 / 2 MB | — | **387.4 KB** | new | Ships from v2.3.0 (added after release) — the same, bidirectional DShot on outputs 1–4 |
-| MicoAir743v2 | H7 / 2 MB | — | **237.5 KB** | new | Ships from v2.3.0 (added after release) — MicoAir H743 v2 (bidirectional DShot on 1–8, built-in Bluetooth) |
-| SIYI-UniFC-6-PICO | H7 / 2 MB | 149.3 KB | **148.1 KB** | −1.2 KB | Ships from v2.2.1 — SIYI UniFC 6 Pico (bidirectional DShot, Ethernet, dual CAN) |
-| AET-H743-Basic-Buzz | H7 / 2 MB | 142.4 KB | **141.3 KB** | −1.0 KB | Ships — AET-H743-Basic + tone buzzer on S12 (see below) |
-| AET-H743-Basic | H7 / 2 MB | 142.3 KB | **141.2 KB** | −1.0 KB | Ships — AeroEggTech AET-H743-Basic, hardware V1.x and V2.0 (see below) |
-| AET-H743-Buzz-bdshot | H7 / 2 MB | 138.1 KB | **137.1 KB** | −1.0 KB | Ships from v2.2.1 — AET-H743-Basic-Buzz + bidirectional DShot on outputs 3–10 (see below) |
-| KakuteH7-Wing | H7 / 2 MB | 137.6 KB | **136.6 KB** | −1.0 KB | Ships — Holybro Kakute H743 Wing |
-| TBS_LUCID_H7_WING_AIO | H7 / 2 MB | 127.1 KB | **126.1 KB** | −1.0 KB | Ships — TBS Lucid H7 Wing AIO |
-| TBS_LUCID_H7_OEM | H7 / 2 MB | 122.2 KB | **121.2 KB** | −1.0 KB | Ships — TBS Lucid H7 OEM |
-| TBS_LUCID_H7_OEM-Buzz | H7 / 2 MB | 122.1 KB | **121.1 KB** | −1.0 KB | Ships — TBS Lucid H7 OEM + tone buzzer on S13/LED (see below) |
-| MatekH743-bdshot | H7 / 2 MB | 120.1 KB | **119.1 KB** | −1.0 KB | Ships — Matek H743-WING (bidirectional DShot) |
-| XFLY-H743-bdshot | H7 / 2 MB | 108.1 KB | **107.1 KB** | −1.0 KB | Ships — XFly VTOL kit FC (bidirectional DShot); tightest of the full fleet |
+| MatekF765-Wing | F7 / 2 MB | 545.7 KB | **544.5 KB** | −1.2 KB | Ships — Matek F765-WING (most flash headroom in the fleet) |
+| MatekH7A3-Wing | H7 / 2 MB | 484.9 KB | **483.6 KB** | −1.3 KB | Ships — Matek H7A3-WING (bidirectional DShot); most room of any H7 |
+| CUAV-X7 | H7 / 2 MB | 391.5 KB | **390.2 KB** | −1.3 KB | Ships from v2.3.0 (added after release) — CUAV X7 / X7 Pro / X7+ / X7+ Pro |
+| CUAV-X7-bdshot | H7 / 2 MB | 387.4 KB | **386.2 KB** | −1.2 KB | Ships from v2.3.0 (added after release) — the same, bidirectional DShot on outputs 1–4 |
+| MicoAir743v2 | H7 / 2 MB | 237.5 KB | **236.2 KB** | −1.3 KB | Ships from v2.3.0 (added after release) — MicoAir H743 v2 (bidirectional DShot on 1–8, built-in Bluetooth) |
+| SIYI-UniFC-6-PICO | H7 / 2 MB | 148.1 KB | **146.6 KB** | −1.5 KB | Ships from v2.2.1 — SIYI UniFC 6 Pico (bidirectional DShot, Ethernet, dual CAN) |
+| AET-H743-Basic-Buzz | H7 / 2 MB | 141.3 KB | **140.1 KB** | −1.2 KB | Ships — AET-H743-Basic + tone buzzer on S12 (see below) |
+| AET-H743-Basic | H7 / 2 MB | 141.2 KB | **140.0 KB** | −1.2 KB | Ships — AeroEggTech AET-H743-Basic, hardware V1.x and V2.0 (see below) |
+| AET-H743-Buzz-bdshot | H7 / 2 MB | 137.1 KB | **135.9 KB** | −1.2 KB | Ships from v2.2.1 — AET-H743-Basic-Buzz + bidirectional DShot on outputs 3–10 (see below) |
+| KakuteH7-Wing | H7 / 2 MB | 136.6 KB | **135.4 KB** | −1.2 KB | Ships — Holybro Kakute H743 Wing |
+| TBS_LUCID_H7_WING_AIO | H7 / 2 MB | 126.1 KB | **124.8 KB** | −1.3 KB | Ships — TBS Lucid H7 Wing AIO |
+| TBS_LUCID_H7_OEM | H7 / 2 MB | 121.2 KB | **120.0 KB** | −1.2 KB | Ships — TBS Lucid H7 OEM |
+| TBS_LUCID_H7_OEM-Buzz | H7 / 2 MB | 121.1 KB | **119.9 KB** | −1.2 KB | Ships — TBS Lucid H7 OEM + tone buzzer on S13/LED (see below) |
+| MatekH743-bdshot | H7 / 2 MB | 119.1 KB | **117.9 KB** | −1.2 KB | Ships — Matek H743-WING (bidirectional DShot) |
+| XFLY-H743-bdshot | H7 / 2 MB | 107.1 KB | **105.9 KB** | −1.2 KB | Ships — XFly VTOL kit FC (bidirectional DShot); tightest of the full fleet |
 
-v2.3.0 costs 0.9–1.2 KB on the boards that were in v2.2.1, mostly the [GPS check before
+v2.3.1 costs 1.2–1.5 KB on every board: the MAVlite length checks, the ELRS 4.x rate tables and the
+[calibrations from the radio](#whats-new-in-v231).
+v2.3.0 had cost 0.9–1.2 KB on the boards that were in v2.2.1, mostly the [GPS check before
 launch](#gps-before-launch). Every board gave up 1.1 KB to v2.2.1: the
 [parameters over CRSF](#parameters-over-crsf-mavlite) and
 [missions over MAVlite](#missions-over-mavlite) code. v2.2 had cost 2.1–2.4 KB,
@@ -3818,30 +3827,32 @@ feature add will push against.
 
 ### Light track — 16 boards (all 1 MB F4)
 
-Measured at **v2.2.1** and on the **v2.3.0** fleet compile (`19211d8`, the release build),
+Measured on the **v2.3.0** fleet compile (`19211d8`) and on the **v2.3.1** fleet compile (`9723f65`, the release build),
 with radar, `LAND_WIND_DIST` and `LAND_WIND_STRICT` on:
 
-| Board | Flash | Free at v2.2.1 | Free at v2.3.0 | Change | Status |
+| Board | Flash | Free at v2.3.0 | Free at v2.3.1 | Change | Status |
 |---|---:|---:|---:|---:|---|
-| KakuteF4-Wing-Buzz | 1 MB | 75.2 KB | **74.2 KB** | −1.0 KB | Ships — Kakute F4 Wing + tone buzzer (see below) |
-| speedybeef4v3 | 1 MB | 42.7 KB | **41.5 KB** | −1.2 KB | Ships — most F4 headroom with gimbal support |
-| MatekF405-STD | 1 MB | 40.2 KB | **39.1 KB** | −1.1 KB | Ships |
-| omnibusf4pro | 1 MB | 34.4 KB | **33.4 KB** | −1.0 KB | Ships — Omnibus F4 Pro FPV FC |
-| CoreWingF405WMiniV2 | 1 MB | 25.7 KB | **24.6 KB** | −1.1 KB | Ships — CoreWing F405 Wing Mini V2 (see below) |
-| CoreWingF405MiniV2-Buzz | 1 MB | 25.5 KB | **24.4 KB** | −1.1 KB | Ships — Wing Mini V2 + tone buzzer on the LED pad (see below) |
-| AtomRCF405NAVI | 1 MB | 24.4 KB | **23.2 KB** | −1.2 KB | Ships — AtomRC F405 Navi FPV FC |
-| AtomRCF405NAVI-Buzz | 1 MB | 24.4 KB | **23.2 KB** | −1.2 KB | Ships — AtomRC F405 Navi + tone buzzer on the LED pad (see below) |
-| MatekF405-TE-bdshot | 1 MB | 23.9 KB | **22.9 KB** | −1.0 KB | Ships — RunCam camera control compiled in; [LED strip segments](#addressable-led-strip-segments-v22) on the LED pad (new in v2.2) |
-| CoreWingF405WingV2 | 1 MB | 21.5 KB | **20.5 KB** | −0.9 KB | Ships — CoreWing F405 Wing V2 (see below) |
-| CoreWingF405WingV2-Buzz | 1 MB | 21.2 KB | **20.3 KB** | −0.9 KB | Ships — Wing V2 + tone buzzer on the LED pad (see below) |
-| SpeedyBeeF405WING | 1 MB | 19.3 KB | **18.0 KB** | −1.3 KB | Ships |
-| SpeedyBeeF405WING-Buzz | 1 MB | 19.0 KB | **17.7 KB** | −1.3 KB | Ships — SpeedyBee F405 WING + tone buzzer (see below) |
-| SpeedyBeeF405WING-LED | 1 MB | 16.6 KB | **15.8 KB** | −0.7 KB | Ships — SpeedyBee F405 WING + tone buzzer + [LED strip segments](#addressable-led-strip-segments-v22) (see below) |
-| MatekF405-Wing-bdshot | 1 MB | 12.4 KB | **11.4 KB** | −1.0 KB | Ships — RunCam camera control compiled in |
-| MatekF405-Wing-PWM10 | 1 MB | 12.2 KB | **11.2 KB** | −1.0 KB | Ships — Matek F405-Wing with the `LED` pad as PWM output 10 (see below); tightest of the F4 fleet |
+| KakuteF4-Wing-Buzz | 1 MB | 74.2 KB | **73.0 KB** | −1.2 KB | Ships — Kakute F4 Wing + tone buzzer (see below) |
+| speedybeef4v3 | 1 MB | 41.5 KB | **40.3 KB** | −1.2 KB | Ships — most F4 headroom with gimbal support |
+| MatekF405-STD | 1 MB | 39.1 KB | **37.8 KB** | −1.3 KB | Ships |
+| omnibusf4pro | 1 MB | 33.4 KB | **32.2 KB** | −1.2 KB | Ships — Omnibus F4 Pro FPV FC |
+| CoreWingF405WMiniV2 | 1 MB | 24.6 KB | **23.4 KB** | −1.2 KB | Ships — CoreWing F405 Wing Mini V2 (see below) |
+| CoreWingF405MiniV2-Buzz | 1 MB | 24.4 KB | **23.2 KB** | −1.2 KB | Ships — Wing Mini V2 + tone buzzer on the LED pad (see below) |
+| AtomRCF405NAVI | 1 MB | 23.2 KB | **22.0 KB** | −1.2 KB | Ships — AtomRC F405 Navi FPV FC |
+| AtomRCF405NAVI-Buzz | 1 MB | 23.2 KB | **21.9 KB** | −1.3 KB | Ships — AtomRC F405 Navi + tone buzzer on the LED pad (see below) |
+| MatekF405-TE-bdshot | 1 MB | 22.9 KB | **21.7 KB** | −1.2 KB | Ships — RunCam camera control compiled in; [LED strip segments](#addressable-led-strip-segments-v22) on the LED pad (new in v2.2) |
+| CoreWingF405WingV2 | 1 MB | 20.5 KB | **19.3 KB** | −1.2 KB | Ships — CoreWing F405 Wing V2 (see below) |
+| CoreWingF405WingV2-Buzz | 1 MB | 20.3 KB | **19.1 KB** | −1.2 KB | Ships — Wing V2 + tone buzzer on the LED pad (see below) |
+| SpeedyBeeF405WING | 1 MB | 18.0 KB | **16.8 KB** | −1.2 KB | Ships |
+| SpeedyBeeF405WING-Buzz | 1 MB | 17.7 KB | **16.5 KB** | −1.2 KB | Ships — SpeedyBee F405 WING + tone buzzer (see below) |
+| SpeedyBeeF405WING-LED | 1 MB | 15.8 KB | **14.6 KB** | −1.2 KB | Ships — SpeedyBee F405 WING + tone buzzer + [LED strip segments](#addressable-led-strip-segments-v22) (see below) |
+| MatekF405-Wing-bdshot | 1 MB | 11.4 KB | **10.2 KB** | −1.2 KB | Ships — RunCam camera control compiled in |
+| MatekF405-Wing-PWM10 | 1 MB | 11.2 KB | **10.0 KB** | −1.2 KB | Ships — Matek F405-Wing with the `LED` pad as PWM output 10 (see below); tightest of the F4 fleet |
 
-v2.3.0 costs 0.7–1.3 KB on these boards, mostly the [GPS check before
-launch](#gps-before-launch); the tightest keeps 11.2 KB.
+v2.3.1 costs 1.2–1.3 KB on these boards: the MAVlite length checks, the ELRS 4.x rate tables and the
+[calibrations from the radio](#whats-new-in-v231); the tightest keeps 10.0 KB.
+v2.3.0 had cost 0.7–1.3 KB, mostly the [GPS check before
+launch](#gps-before-launch).
 v2.2.1 costs every light board 1.1 KB (parameters and missions over
 MAVlite). Before that, v2.2 cost them about 0.3 KB (the parameter-count fix and
 `MSP_DSARM_HOLD`). `MatekF405-TE-bdshot` gives up 3.8 KB, because it also
@@ -3897,7 +3908,7 @@ routing them through the DShot ESCs. Cost is one servo output (S11 /
 channel 11); outputs 1-10 and 12 (WS2812 LED) are unchanged. Board ID
 is inherited (1106) so the `.apj` flashes over the stock SpeedyBee
 bootloader as a normal update. Flash footprint is essentially identical
-to stock `SpeedyBeeF405WING` (17.7 KB vs 18.0 KB free at v2.3.0 —
+to stock `SpeedyBeeF405WING` (16.5 KB vs 16.8 KB free at v2.3.1 —
 a 0.3 KB difference). Shipped as an extra
 asset on the light release alongside the other boards above.
 
